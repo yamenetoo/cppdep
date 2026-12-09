@@ -36,3 +36,27 @@ Out-of-class definitions `Foo::bar() {...}` in .cpp files are attributed to `Foo
 - Virtual dispatch, function pointers and templates are not resolved; variable typing is by name inside a class (same var name with two types: last wins).
 - Weights are static counts, not runtime frequencies. Planned: perf/Callgrind weights.
 - Unqualified names resolve only to classes visible from the user's namespace (use `--loose-names` to relax).
+
+## cppdist: distributability analysis and GA modularization
+
+`cppdist.py` implements the DTMC + genetic-algorithm methodology on top of cppdep's graph
+(standard library only; needs `cppdep.py` next to it for repo directories).
+
+```
+python cppdist.py /path/to/repo -o out --entry Main --gap 0.6 --comm 2 --kmax 5
+python cppdist.py out/graph.json -o out2 --k 3 --together A,B --balance 0.5
+python tests/test_cppdist.py
+```
+
+Pipeline: CDG (call+new counts) -> absorbing DTMC (P = calls / fan-out; expected visits and
+variance from F = (I-Q)^-1) -> DET per class bottom-up over the SCC-condensed DAG
+(sync: DET(B); async: init + max(DET(B) + 2C - t1, 0)) -> optimistic and partition speedup ->
+GA over module labels (max n/3 modules) maximising MQ, soft constraints as piecewise-quadratic
+penalties -> the same GA with an MCC (min cut) fitness as a baseline.
+
+Outputs: `classes.csv` (visits, variance, DET, influence), `modules.csv`, `report.json`, `summary.txt`.
+
+Limits: times are lines of code x `--tau` unless `--times` gives measured values; instruction
+re-ordering (Algorithm 2) is only represented by `--gap`; calls from one class to several
+async callees are costed independently (no overlap between them); the penalty curve and the MQ
+weighting are my reading of equations that are images in the proposal.
