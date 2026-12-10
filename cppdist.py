@@ -124,11 +124,19 @@ def tarjan(n, adj):
 # ---------------------------------------------------------------- the model
 class Model:
     def __init__(self, g, kinds=("call", "new"), tau=1.0, comm=2.0, init=0.5, gap=0.5,
-                 times=None, entry=None, exit_eps=0.05):
+                 times=None, entry=None, exit_eps=0.05, time_model="loc"):
         self.names = [n["name"] for n in g["nodes"]]
         self.n = n = len(self.names)
         times = times or {}
-        self.t = [max(float(times.get(nd["name"], nd.get("loc", 1) * tau)), 1e-6) for nd in g["nodes"]]
+        field = {"loc": "loc", "wcet": "wcet", "wcet-mean": "wcet_mean"}[time_model]
+        self.time_fallbacks = 0
+        self.t = []
+        for nd in g["nodes"]:
+            v = nd.get(field)
+            if time_model != "loc" and not v:        # graph without wcet fields, or a class with no method bodies
+                v = nd.get("loc", 1)
+                self.time_fallbacks += 1
+            self.t.append(max(float(times.get(nd["name"], (v or 1) * tau)), 1e-6))
         self.comm, self.init, self.gap, self.exit_eps = comm, init, gap, exit_eps
         self.N = defaultdict(float)
         for e in g["edges"]:
@@ -471,7 +479,10 @@ def main(argv=None):
     ap.add_argument("--entry", help="entry class (default: auto)")
     ap.add_argument("--kinds", default="call,new", help="edge kinds counted as invocations")
     ap.add_argument("--times", help="JSON {class: time}; default = lines of code * --tau")
-    ap.add_argument("--tau", type=float, default=1.0, help="time per line of code")
+    ap.add_argument("--time-model", choices=["loc", "wcet", "wcet-mean"], default="loc",
+                    help="class time: lines of code | source-level WCET (timing schema) | its mean-path variant")
+    ap.add_argument("--loop-bound", type=int, default=10, help="assumed iterations of loops without a literal bound")
+    ap.add_argument("--tau", type=float, default=1.0, help="time per unit (line of code or abstract WCET unit)")
     ap.add_argument("--comm", type=float, default=2.0, help="one-way communication time C")
     ap.add_argument("--init", type=float, default=0.5, help="remote call preparation time")
     ap.add_argument("--gap", type=float, default=0.5, help="share of a class's time between call and first use")
@@ -497,9 +508,11 @@ def main(argv=None):
 
     excl = set() if a.no_default_exclude or cppdep is None else set(cppdep.DEFAULT_EXCLUDE)
     excl |= {x for x in a.exclude.split(",") if x}
+    if cppdep is not None:
+        cppdep.LOOP_BOUND = a.loop_bound
     g = load_graph(a.src, excl, dict(cppdep.DEFAULT_WEIGHTS) if cppdep else {}, a.loose_names)
     times = json.load(open(a.times)) if a.times else None
-    M = Model(g, tuple(a.kinds.split(",")), a.tau, a.comm, a.init, a.gap, times, a.entry)
+    M = Model(g, tuple(a.kinds.split(",")), a.tau, a.comm, a.init, a.gap, times, a.entry, time_model=a.time_model)
     dt = M.dtmc()
     os.makedirs(a.out, exist_ok=True)
 
@@ -523,7 +536,10 @@ def main(argv=None):
               "absorbing": [M.names[v] for v in dt["absorbing"]],
               "virtual_exit": [M.names[v] for v in dt["virtual_exit"]],
               "variance_computed": dt["variance_computed"],
-              "params": {k: getattr(a, k) for k in ("tau", "comm", "init", "gap", "kinds", "mq", "seed")},
+              "params": {k: getattr(a, k) for k in ("tau", "comm", "init", "gap", "kinds", "mq", "seed", "time_model", "loop_bound")},
+              "time_fallbacks_to_loc": M.time_fallbacks,
+              "defaulted_loops": sum(nd.get("defaulted_loops", 0) for nd in g["nodes"]),
+              "loops": sum(nd.get("loops", 0) for nd in g["nodes"]),
               "T_seq": Dseq[M.centry], "DET_opt": Dopt[M.centry], "optimistic_speedup": sp_opt}
 
     lines = [f"entry class        : {report['entry']}",

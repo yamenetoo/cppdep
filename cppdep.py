@@ -11,6 +11,10 @@ Pipeline (steps 1-6 of the methodology):
 Only the Python standard library is needed.  The C++ "parser" is a lightweight
 brace/regex scanner (good enough for a draft; see LIMITATIONS in README.md).
 """
+try:
+    import cppwcet
+except ImportError:  # optional
+    cppwcet = None
 import argparse
 import csv
 import json
@@ -28,6 +32,7 @@ DEFAULT_EXCLUDE = {
 }
 DEFAULT_WEIGHTS = {"call": 1.0, "type": 1.0, "new": 1.0, "inherit": 1.0}
 STRICT_VISIBILITY = True
+LOOP_BOUND = 10          # assumed iterations for loops whose bound is not a literal (cppwcet)
 KEYWORDS = {"public", "protected", "private", "virtual", "class", "struct", "typename"}
 
 
@@ -231,9 +236,11 @@ def build_graph(root, exclude, weights):
         cleans[f] = clean
         rel = os.path.relpath(f, root)
         for c in cls:
-            e = classes.setdefault(c["qual"], {"file": rel, "line": c["line"], "bases": [], "texts": []})
+            e = classes.setdefault(c["qual"], {"file": rel, "line": c["line"], "bases": [], "texts": [], "inclass": [], "ooc": []})
             e["bases"].append(c["bases"])
-            e["texts"].append(_slice_excl(clean, c["start"], c["end"], c["excl"]))
+            body_ = _slice_excl(clean, c["start"], c["end"], c["excl"])
+            e["texts"].append(body_)
+            e["inclass"].append(body_)
         for m in meths:
             all_methods.append((f, m))
 
@@ -247,7 +254,9 @@ def build_graph(root, exclude, weights):
                 cand = q
                 break
         if cand:
-            classes[cand]["texts"].append(cleans[f][m["start"]:m["end"]])
+            ooc_ = cleans[f][m["start"]:m["end"]]
+            classes[cand]["texts"].append(ooc_)
+            classes[cand]["ooc"].append(ooc_)
 
     names = sorted(classes)
     index = {q: i for i, q in enumerate(names)}
@@ -321,8 +330,11 @@ def build_graph(root, exclude, weights):
     nodes = []
     for q in names:
         loc = sum(1 for t in classes[q]["texts"] for ln in t.split("\n") if ln.strip())
-        nodes.append({"id": index[q], "name": q, "file": classes[q]["file"],
-                      "line": classes[q]["line"], "loc": loc})
+        node = {"id": index[q], "name": q, "file": classes[q]["file"],
+                "line": classes[q]["line"], "loc": loc}
+        if cppwcet is not None:
+            node.update(cppwcet.class_costs(classes[q]["inclass"], classes[q]["ooc"], LOOP_BOUND))
+        nodes.append(node)
     out_edges = []
     for (i, j), kinds in sorted(edges.items()):
         w = sum(weights[k] * kinds.get(k, 0.0) for k in weights)
@@ -517,6 +529,8 @@ def main(argv=None):
         p.add_argument("--exclude", default="", help="extra dir names to skip, comma separated")
         p.add_argument("--no-default-exclude", action="store_true")
         p.add_argument("--weights", default="", help="e.g. call=1,type=1,new=1,inherit=1")
+        p.add_argument("--loop-bound", type=int, default=10,
+                       help="assumed iterations for loops without a literal bound (time estimates)")
         p.add_argument("--loose-names", action="store_true",
                        help="resolve unqualified names across namespaces (catches using-directives, more false positives)")
 
@@ -550,6 +564,8 @@ def main(argv=None):
     w = parse_weights(a.weights)
     global STRICT_VISIBILITY
     STRICT_VISIBILITY = not a.loose_names
+    global LOOP_BOUND
+    LOOP_BOUND = a.loop_bound
     root = a.repo if a.cmd == "graph" else fetch(a.src, a.dest)
     g = build_graph(root, excl, w)
     write_graph(g, a.out)

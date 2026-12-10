@@ -60,3 +60,17 @@ Limits: times are lines of code x `--tau` unless `--times` gives measured values
 re-ordering (Algorithm 2) is only represented by `--gap`; calls from one class to several
 async callees are costed independently (no overlap between them); the penalty curve and the MQ
 weighting are my reading of equations that are images in the proposal.
+
+### Source-level WCET (`cppwcet.py`)
+
+`cppdep` now stores, for every class, `wcet`, `wcet_mean`, `methods`, `loops` and `defaulted_loops`
+in `graph.json`; `cppdist --time-model wcet` (or `wcet-mean`) uses them as the class time t_A.
+
+Timing schema, in abstract units: statement 1 (+2 per call token); sequence = sum; `if` = 1 + max(branches)
+(mean variant: average); counted `for` = 1 + bound x (1 + body) + 1; `switch` = worst case; `try` = body + worst
+handler. A class's time is the sum over its methods. Loops whose bound is not a literal use `--loop-bound`
+(default 10) and are counted in `defaulted_loops` (on tinyxml2 and leveldb about 95-100% of loops are
+data-dependent, so that parameter matters). Classes without method bodies fall back to lines of code.
+
+This is a structural estimate on source code, not hardware WCET (no binary, cache or pipeline model). For
+real hardware bounds use aiT/OTAWA/Chronos and pass the numbers with `--times`.
