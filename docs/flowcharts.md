@@ -1,6 +1,6 @@
 # Flowcharts
 
-Every diagram is [Mermaid](https://mermaid.js.org/) and renders directly on GitHub.
+Each diagram is a PNG image (always visible); the Mermaid source is folded under it.
 
 1. [Pipeline overview](#1-pipeline-overview)
 2. [Files and data flow](#2-files-and-data-flow)
@@ -15,6 +15,10 @@ Every diagram is [Mermaid](https://mermaid.js.org/) and renders directly on GitH
 11. [From result to parallel code](#11-from-result-to-parallel-code)
 
 ## 1. Pipeline overview
+
+![overview](img/01-overview.png)
+
+<details><summary>Mermaid source</summary>
 
 ```mermaid
 flowchart TD
@@ -41,7 +45,13 @@ flowchart TD
     class M,U,S,K,H side
 ```
 
+</details>
+
 ## 2. Files and data flow
+
+![files data flow](img/02-files-data-flow.png)
+
+<details><summary>Mermaid source</summary>
 
 ```mermaid
 flowchart LR
@@ -58,7 +68,13 @@ flowchart LR
     DS --> RP["report.json, summary.txt"]
 ```
 
+</details>
+
 ## 3. cppdep: building the class graph
+
+![cppdep graph building](img/03-cppdep-graph-building.png)
+
+<details><summary>Mermaid source</summary>
 
 ```mermaid
 flowchart TD
@@ -81,7 +97,13 @@ flowchart TD
     P --> Q["graph.json, edges.csv, graph.dot"]
 ```
 
+</details>
+
 ## 4. cppdep: resolving a name to a class
+
+![cppdep name resolution](img/04-cppdep-name-resolution.png)
+
+<details><summary>Mermaid source</summary>
 
 ```mermaid
 flowchart TD
@@ -103,7 +125,13 @@ flowchart TD
     L -- no --> M["Count it in the edge kind"]
 ```
 
+</details>
+
 ## 5. cppwcet: timing schema
+
+![cppwcet timing schema](img/05-cppwcet-timing-schema.png)
+
+<details><summary>Mermaid source</summary>
 
 ```mermaid
 flowchart TD
@@ -131,7 +159,13 @@ flowchart TD
     O -- no --> Q["cppdist falls back to lines of code"]
 ```
 
+</details>
+
 ## 6. cppdist: absorbing Markov chain
+
+![cppdist markov chain](img/06-cppdist-markov-chain.png)
+
+<details><summary>Mermaid source</summary>
 
 ```mermaid
 flowchart TD
@@ -155,7 +189,13 @@ flowchart TD
     O --> P
 ```
 
+</details>
+
 ## 7. cppdist: distributed execution time (DET)
+
+![cppdist det](img/07-cppdist-det.png)
+
+<details><summary>Mermaid source</summary>
 
 ```mermaid
 flowchart TD
@@ -181,28 +221,33 @@ flowchart TD
     O -- no --> P["Speedup = DET_seq(entry) / DET_mode(entry)"]
 ```
 
+</details>
+
 ## 8. cppdist: genetic algorithm
+
+![cppdist genetic algorithm](img/08-cppdist-genetic-algorithm.png)
+
+<details><summary>Mermaid source</summary>
 
 ```mermaid
 flowchart TD
     A["Genes = reachable SCC nodes<br/>k_max = max of 2 and n/3"] --> B["Random population of module labels"]
-    B --> C["Normalise labels by first occurrence"]
-    C --> D["Objective<br/>MQ: sum over module pairs of weighted mean call speedup<br/>MCC: minus cut weight"]
-    D --> E["Constraint distances d (diagram 9)"]
-    E --> F["Sigma per constraint from this generation"]
-    F --> G["Fitness = objective minus penalties"]
-    G --> H["Keep the two best individuals"]
-    H --> I["Tournament selection, size 3"]
-    I --> J["One-point crossover, probability 0.8"]
-    J --> K["Mutation: random relabel, merge two modules"]
-    K --> L{"Population full?"}
-    L -- no --> I
-    L -- yes --> M{"Generations done?"}
+    B --> D["Evaluate each individual<br/>MQ: sum over module pairs of weighted mean call speedup<br/>MCC: minus cut weight"]
+    D --> E["Penalties from constraint distances (diagram 9)<br/>fitness = objective minus penalties"]
+    E --> H["Keep the two best individuals"]
+    H --> I["Fill the population<br/>tournament of 3, one-point crossover 0.8,<br/>mutation: random relabel or merge two modules"]
+    I --> M{"Generations done?"}
     M -- no --> D
     M -- yes --> N["Best individual<br/>feasible flag, distances, speedup from DET"]
 ```
 
+</details>
+
 ## 9. cppdist: constraints and penalty
+
+![cppdist constraints penalty](img/09-cppdist-constraints-penalty.png)
+
+<details><summary>Mermaid source</summary>
 
 ```mermaid
 flowchart TD
@@ -223,7 +268,13 @@ flowchart TD
     K --> L
 ```
 
+</details>
+
 ## 10. Choosing the time model
+
+![choosing time model](img/10-choosing-time-model.png)
+
+<details><summary>Mermaid source</summary>
 
 ```mermaid
 flowchart TD
@@ -244,7 +295,13 @@ flowchart TD
     L --> M["Run cppdist"]
 ```
 
+</details>
+
 ## 11. From result to parallel code
+
+![result to parallel code](img/11-result-to-parallel-code.png)
+
+<details><summary>Mermaid source</summary>
 
 ```mermaid
 flowchart TD
@@ -264,3 +321,5 @@ flowchart TD
     K -- no --> N["Replace estimates by measured times"]
     N --> M
 ```
+
+</details>

@@ -35,6 +35,10 @@ Try it first on the bundled project: `python3 cppdist.py sample/src -o dist_samp
 
 ## How it works
 
+![Pipeline overview](docs/img/01-overview.png)
+
+<details><summary>Mermaid source</summary>
+
 ```mermaid
 flowchart TD
     A["1. Fetch repository"] --> B["2. Scan C++ sources"]
@@ -59,6 +63,8 @@ flowchart TD
     class E,F,G,I,J dist
     class M,U,S,K,H side
 ```
+
+</details>
 
 1. **Fetch and scan.** A brace/regex scanner (comments and strings removed) finds classes, namespaces and method bodies.
 2. **Graph.** Edge i -> j when class i uses class j. Kinds: `call`, `new`, `type`, `inherit`, each with a weight.
