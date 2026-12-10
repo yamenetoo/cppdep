@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo-wordmark.svg" alt="cppdep logo" width="220"></p>
+
 # cppdep, cppwcet, cppdist
 
 From a C++ repository to a **class dependency graph**, a **Markov model of a typical run**, an
@@ -13,6 +15,8 @@ Three small tools, Python 3 standard library only:
 | `cppdist.py` | absorbing Markov chain, distributed execution time (DET), speedup estimate, GA modularization, minimum-cut baseline |
 
 ## Methodology
+
+Eleven more diagrams (graph building, name resolution, timing schema, Markov chain, DET, genetic algorithm, constraints, time-model choice, from result to code) are in [docs/flowcharts.md](docs/flowcharts.md).
 
 ```mermaid
 flowchart TD
