@@ -33,6 +33,17 @@ cat dist/summary.txt
 
 Try it first on the bundled project: `python3 cppdist.py sample/src -o dist_sample`.
 
+## Validate on the bundled example
+
+From the repository root, run the included assertion-based checks:
+
+```bash
+python3 tests/test_cppdist.py
+python3 tests/test_cppwcet.py
+```
+
+The [sample C++ project](sample/src/) is a local starting point that avoids fetching an external repository. Inspect the generated graph and report before interpreting the speedup estimate. Static timing estimates are not measured runtime or certified worst-case execution-time bounds.
+
 ## How it works
 
 ![Pipeline overview](docs/img/01-overview.png)
