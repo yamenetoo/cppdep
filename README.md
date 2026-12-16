@@ -172,3 +172,11 @@ On synthetic graphs `cppdist` takes about 1 s for 1000 classes, 31 s for 3000 an
 - Several asynchronous calls from one class are costed independently (no overlap between them).
 - Scale: dense linear algebra and an unseeded GA limit practical size to a few thousand classes; larger programs need sparse solvers and a coarse pre-clustering.
 - The penalty curve and the MQ weighting are the author's reading of the method description.
+
+## Related modularization research
+
+- [sbmmod](https://github.com/yamenetoo/sbmmod) — Statistical module discovery with a degree-corrected stochastic block model.
+- [CodeAnalyzer](https://github.com/yamenetoo/CodeAnalyzer) — C++ class scanning and timing experiments.
+- [AEMT-OSCP](https://github.com/yamenetoo/AEMT-OSCP) — Proposed evolutionary modularization architecture.
+
+If this software helps your research or teaching, consider starring the relevant repository and citing the applicable work.
